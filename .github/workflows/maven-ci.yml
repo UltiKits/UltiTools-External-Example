@@ -27,4 +27,4 @@ jobs:
           cache: maven
       - name: Verify
         # verify runs the tests, packages the JAR and writes a coverage report without a gate.
-        run: mvn -B verify
+        run: mvn -B clean verify

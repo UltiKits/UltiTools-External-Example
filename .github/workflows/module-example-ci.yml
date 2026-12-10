@@ -28,4 +28,4 @@ jobs:
           cache-dependency-path: module-example/pom.xml
       - name: Verify module
         working-directory: module-example
-        run: mvn -B -ntp clean verify
+        run: mvn -B clean verify
