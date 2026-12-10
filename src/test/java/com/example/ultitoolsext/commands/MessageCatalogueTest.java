@@ -33,6 +33,15 @@ class MessageCatalogueTest {
     }
 
     @Test
+    void chineseHelpNamesTheSameApisAsEnglish() throws Exception {
+        var chinese = catalogue("zh");
+        assertThat(chinese.get("help.hello")).contains("@Service");
+        for (String key : Set.of("help.visit", "help.visitors", "help.delvisitor")) {
+            assertThat(chinese.get(key)).contains("DataOperator");
+        }
+    }
+
+    @Test
     void bothCataloguesCoverEveryRelativeKeyInMainSources() throws Exception {
         Set<String> used = new TreeSet<>();
         try (var paths = Files.walk(Path.of("src/main/java"))) {

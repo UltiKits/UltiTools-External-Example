@@ -18,7 +18,7 @@ This standalone `JavaPlugin` declares `depend: [UltiTools]` and uses `UltiToolsA
 | `@CmdMapping` | 6 | `GreetCommand#hello`, `#info`, `#visit`, `#visitors`, `#delVisitor`, `#reload` |
 | `@EventListener` | 1 | `JoinListener`, with the Bukkit `@EventHandler` method `onJoin` |
 | `@Service` | 1 | `GreetService` |
-| `@Autowired` | 3 | `GreetCommand`, `JoinListener` and `GreetService` constructors |
+| Constructor injection | 3 | `GreetCommand`, `JoinListener` and `GreetService` each have one constructor |
 | `@Table` | 1 | `VisitorRecord`, table `visitor_records` |
 | `@Scheduled` | 0 | No scheduled task |
 | `@ConfigEntity` | 0 | No sample configuration class |
@@ -58,7 +58,7 @@ The [UAT checklist](UAT-CHECKLIST.md#greeting-and-command-delivery) also covers 
 |---|---|---|---|---|---|---|---|---|
 | ultitools-example.messages.locale | In automatic language mode, the same greeting command renders the plugin’s bundled English or Simplified Chinese reply for each player | command | `/ultiext hello` from clients with different languages | ultiext.greet | both | player | none | GreetCommand#hello, GreetService#greet, src/main/resources/messages/{en,zh}.yml |
 | ultitools-example.messages.references | The first successful connection creates reference copies of both bundled catalogues, not active overrides | gate | Start the server with the example installed and no sample data folder | n/a | n/a | internal | none | UltiToolsExtExample#onEnable, src/main/resources/messages/{en,zh}.yml |
-| ultitools-example.messages.reload | Reread this plugin’s message overrides without restarting; `/ul reload` leaves them unchanged and a subsequent server start still applies them | command | `/ultiext reload` | ultiext.greet | both | internal | none | GreetCommand#reload |
+| ultitools-example.messages.reload | Reread this plugin’s message overrides without restarting; UltiTools 7.6.0’s `/ul reload` and a subsequent server start also apply them | command | `/ultiext reload` | ultiext.greet | both | internal | none | GreetCommand#reload |
 
 ## Configuration
 

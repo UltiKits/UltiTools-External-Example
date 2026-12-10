@@ -27,10 +27,12 @@ class JournalCataloguesTest {
     }
 
     @Test
-    void playerNoteKeepsMiniMessageLikeInputAsLiteralText() throws Exception {
-        String pattern = load("en").getString("journal.note-saved");
-        var component = MiniMessage.miniMessage().deserialize(pattern, Placeholder.unparsed("note", "<red>Blue moss"));
-        assertEquals("Saved field note: <red>Blue moss", PlainTextComponentSerializer.plainText().serialize(component));
+    void bothCataloguesEscapeLiteralSiteInUsage() throws Exception {
+        for (String locale : Set.of("en", "zh")) {
+            var catalogue = load(locale);
+            assertTrue(catalogue.getString("command.help").contains("record \\<site>"), locale);
+            assertTrue(catalogue.getString("journal.empty").contains("record \\<site>"), locale);
+        }
     }
 
     private static YamlConfiguration load(String locale) throws Exception {

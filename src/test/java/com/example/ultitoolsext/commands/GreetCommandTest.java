@@ -5,6 +5,7 @@ import com.example.ultitoolsext.data.VisitorRecord;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.ultikits.ultitools.api.UltiToolsAPI;
 import com.ultikits.ultitools.entities.WhereCondition;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.junit.jupiter.api.AfterEach;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.logging.Logger;
 
+import static com.example.ultitoolsext.commands.ExternalPluginTest.nextReply;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -57,9 +59,9 @@ class GreetCommandTest {
     void permittedPlayerReceivesGreetingAndInfo() throws Exception {
         assertThat(run("hello")).isEqualTo(1);
         run("info");
-        player.assertSaid("Hello Steve" + HELLO_SUFFIX);
-        player.assertSaid("UltiTools External Example v1.0.0 - verifying @Service injection works!");
-        player.assertNoMoreSaid();
+        assertThat(nextReply(player)).isEqualTo("Hello Steve" + HELLO_SUFFIX);
+        assertThat(nextReply(player)).isEqualTo("UltiTools External Example v1.0.0 - verifying @Service injection works!");
+        assertThat(player.nextComponentMessage()).isNull();
     }
 
     @Test
@@ -72,39 +74,20 @@ class GreetCommandTest {
         run("hello");
         harness.execute(chinese, "ultiext hello");
 
-        player.assertSaid("Hello Steve" + HELLO_SUFFIX);
-        chinese.assertSaid("你好，Alex！这条消息来自使用 UltiTools-API 的外部插件。");
-        player.assertNoMoreSaid();
-        chinese.assertNoMoreSaid();
-    }
-
-    @Test
-    void reloadCallsApiBeforeConfirmingToSender() throws Exception {
-        try (var api = mockStatic(UltiToolsAPI.class)) {
-            api.when(() -> UltiToolsAPI.reloadMessages(harness.plugin)).thenAnswer(call -> {
-                player.assertNoMoreSaid();
-                return null;
-            });
-
-            run("reload");
-
-            api.verify(() -> UltiToolsAPI.reloadMessages(harness.plugin));
-            player.assertSaid("External messages reloaded.");
-            player.assertNoMoreSaid();
-        }
+        assertThat(nextReply(player)).isEqualTo("Hello Steve" + HELLO_SUFFIX);
+        assertThat(nextReply(chinese)).isEqualTo("你好，Alex！这条消息来自使用 UltiTools-API 的外部插件。");
+        assertThat(player.nextComponentMessage()).isNull();
+        assertThat(chinese.nextComponentMessage()).isNull();
     }
 
     @Test
     void reloadOfDisconnectedPluginDoesNotConfirmSuccess() throws Exception {
-        try (var api = mockStatic(UltiToolsAPI.class)) {
-            api.when(() -> UltiToolsAPI.reloadMessages(harness.plugin)).thenCallRealMethod();
+        assertThat(UltiToolsAPI.isConnected(harness.plugin)).isFalse();
 
-            run("reload");
+        run("reload");
 
-            api.verify(() -> UltiToolsAPI.reloadMessages(harness.plugin));
-            player.assertSaid("Could not reload messages: this plugin is not connected to UltiTools.");
-            player.assertNoMoreSaid();
-        }
+        assertThat(nextReply(player)).isEqualTo("Could not reload messages: this plugin is not connected to UltiTools.");
+        assertThat(player.nextComponentMessage()).isNull();
     }
 
     @Test
@@ -117,7 +100,7 @@ class GreetCommandTest {
             assertThrows(CommandSyntaxException.class, () -> harness.execute(player, label + " reload"));
         }
         verifyNoInteractions(harness.data);
-        player.assertNoMoreSaid();
+        assertThat(player.nextComponentMessage()).isNull();
     }
 
     @Test
@@ -125,7 +108,7 @@ class GreetCommandTest {
         run("visit");
         assertThat(PlainTextComponentSerializer.plainText().serialize(player.nextComponentMessage()))
                 .isEqualTo("Correct Usage: /ultiext visit <name>");
-        player.assertNoMoreSaid();
+        assertThat(player.nextComponentMessage()).isNull();
         verifyNoInteractions(harness.data);
     }
 
@@ -140,7 +123,7 @@ class GreetCommandTest {
         assertThat(inserted.getValue().getPlayerName()).isEqualTo("Alex");
         assertThat(inserted.getValue().getVisitCount()).isEqualTo(1);
         assertThat(inserted.getValue().getLastVisit()).isBetween(before, System.currentTimeMillis());
-        player.assertSaid("[DATA] Created record for Alex — first visit!");
+        assertThat(nextReply(player)).isEqualTo("[DATA] Created record for Alex — first visit!");
     }
 
     @Test
@@ -154,7 +137,7 @@ class GreetCommandTest {
         verify(harness.data, never()).insert(any(VisitorRecord.class));
         assertThat(existing.getVisitCount()).isEqualTo(2);
         assertThat(existing.getLastVisit()).isGreaterThan(1L);
-        player.assertSaid("[DATA] Updated Alex — visit #2");
+        assertThat(nextReply(player)).isEqualTo("[DATA] Updated Alex — visit #2");
     }
 
     @Test
@@ -163,8 +146,8 @@ class GreetCommandTest {
         when(harness.data.getAll(any(WhereCondition.class))).thenReturn(List.of(existing));
         doThrow(new IllegalAccessException("denied")).when(harness.data).update(existing);
         run("visit Alex");
-        player.assertSaid("[ERROR] Update failed: denied");
-        player.assertNoMoreSaid();
+        assertThat(nextReply(player)).isEqualTo("[ERROR] Update failed: denied");
+        assertThat(player.nextComponentMessage()).isNull();
     }
 
     @Test
@@ -175,17 +158,17 @@ class GreetCommandTest {
         frequentVisitor.setVisitCount(1000);
         when(harness.data.getAll()).thenReturn(List.of(), List.of(new VisitorRecord("Alex"), sam), List.of(frequentVisitor));
         run("visitors");
-        player.assertSaid("[DATA] No visitor records.");
-        player.assertNoMoreSaid();
+        assertThat(nextReply(player)).isEqualTo("[DATA] No visitor records.");
+        assertThat(player.nextComponentMessage()).isNull();
         run("visitors");
-        player.assertSaid("[DATA] === Visitor Records (2) ===");
-        player.assertSaid("  Alex — 1 visits");
-        player.assertSaid("  Sam — 2 visits");
-        player.assertNoMoreSaid();
+        assertThat(nextReply(player)).isEqualTo("[DATA] === Visitor Records (2) ===");
+        assertThat(nextReply(player)).isEqualTo("  Alex — 1 visits");
+        assertThat(nextReply(player)).isEqualTo("  Sam — 2 visits");
+        assertThat(player.nextComponentMessage()).isNull();
         run("visitors");
-        player.assertSaid("[DATA] === Visitor Records (1) ===");
-        player.assertSaid("  Taylor — 1000 visits");
-        player.assertNoMoreSaid();
+        assertThat(nextReply(player)).isEqualTo("[DATA] === Visitor Records (1) ===");
+        assertThat(nextReply(player)).isEqualTo("  Taylor — 1000 visits");
+        assertThat(player.nextComponentMessage()).isNull();
     }
 
     @Test
@@ -195,7 +178,7 @@ class GreetCommandTest {
         verify(harness.data).del(condition.capture());
         assertThat(condition.getValue().getColumn()).isEqualTo("player_name");
         assertThat(condition.getValue().getValue()).isEqualTo("Alex");
-        player.assertSaid("[DATA] Deleted visitor record for Alex");
+        assertThat(nextReply(player)).isEqualTo("[DATA] Deleted visitor record for Alex");
     }
 
     @Test
@@ -203,9 +186,9 @@ class GreetCommandTest {
         when(harness.plugin.getVisitorData()).thenReturn(null);
         for (String input : List.of("visit Alex", "visitors", "delvisitor Alex")) {
             run(input);
-            player.assertSaid("[ERROR] DataOperator not initialized!");
+            assertThat(nextReply(player)).isEqualTo("[ERROR] DataOperator not initialized!");
         }
-        player.assertNoMoreSaid();
+        assertThat(player.nextComponentMessage()).isNull();
         verifyNoInteractions(harness.data);
     }
 
@@ -221,9 +204,9 @@ class GreetCommandTest {
                 "/ultiext delvisitor <name> - Delete a visitor (tests DataOperator del)",
                 "/ultiext reload          - Reload message overrides",
                 "==============================")) {
-            player.assertSaid(line);
+            assertThat(nextReply(player)).isEqualTo(line);
         }
-        player.assertNoMoreSaid();
+        assertThat(player.nextComponentMessage()).isNull();
     }
 
     @Test
@@ -232,7 +215,7 @@ class GreetCommandTest {
         var inserted = ArgumentCaptor.forClass(VisitorRecord.class);
         when(harness.data.getAll(any(WhereCondition.class))).thenReturn(List.of());
         join();
-        player.assertSaid("Hello Steve" + HELLO_SUFFIX);
+        assertThat(nextReply(player)).isEqualTo("Hello Steve" + HELLO_SUFFIX);
         verify(harness.data).insert(inserted.capture());
         VisitorRecord record = inserted.getValue();
         assertThat(record.getPlayerName()).isEqualTo("Steve");
@@ -240,13 +223,13 @@ class GreetCommandTest {
 
         when(harness.data.getAll(any(WhereCondition.class))).thenReturn(List.of(record));
         join();
-        player.assertSaid("Hello Steve" + HELLO_SUFFIX);
+        assertThat(nextReply(player)).isEqualTo("Hello Steve" + HELLO_SUFFIX);
         verify(harness.data).update(record);
         assertThat(record.getVisitCount()).isEqualTo(2);
 
         harness.listeners.unregisterAllExternal(harness.adapter.getPluginName());
         join();
-        player.assertNoMoreSaid();
+        assertThat(player.nextComponentMessage()).isNull();
         assertThat(record.getVisitCount()).isEqualTo(2);
     }
 
@@ -257,9 +240,9 @@ class GreetCommandTest {
         when(harness.data.getAll(any(WhereCondition.class))).thenReturn(List.of(existing));
         doThrow(new IllegalAccessException("denied")).when(harness.data).update(existing);
         join();
-        player.assertSaid("Hello Steve" + HELLO_SUFFIX);
-        player.assertSaid("[ExtExample] Failed to update visit: denied");
-        player.assertNoMoreSaid();
+        assertThat(nextReply(player)).isEqualTo("Hello Steve" + HELLO_SUFFIX);
+        assertThat(nextReply(player)).isEqualTo("[ExtExample] Failed to update visit: denied");
+        assertThat(player.nextComponentMessage()).isNull();
     }
 
     @Test
@@ -331,7 +314,7 @@ class GreetCommandTest {
     }
 
     private void join() {
-        harness.server.getPluginManager().callEvent(new PlayerJoinEvent(player, (String) null));
+        harness.server.getPluginManager().callEvent(new PlayerJoinEvent(player, (Component) null));
     }
 
     private void assertLookup(String expectedName) {

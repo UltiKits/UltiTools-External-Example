@@ -5,11 +5,11 @@ greet:
 
 help:
   title: "=== UltiTools 外部插件示例 ==="
-  hello: "/ultiext hello           - 打招呼（测试服务注入）"
+  hello: "/ultiext hello           - 打招呼（测试 @Service 注入）"
   info: "/ultiext info            - 查看插件信息"
-  visit: '/ultiext visit \<name>    - 记录一次访问（测试新增与更新）'
-  visitors: "/ultiext visitors        - 列出所有访客（测试查询）"
-  delvisitor: '/ultiext delvisitor \<name> - 删除访客记录（测试删除）'
+  visit: '/ultiext visit \<name>    - 记录一次访问（测试 DataOperator 新增与更新）'
+  visitors: "/ultiext visitors        - 列出所有访客（测试 DataOperator 查询）"
+  delvisitor: '/ultiext delvisitor \<name> - 删除访客记录（测试 DataOperator 删除）'
   reload: "/ultiext reload          - 重载消息覆盖"
   footer: "=============================="
 

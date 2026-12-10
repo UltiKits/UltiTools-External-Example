@@ -50,6 +50,7 @@ class JournalReminderTest {
         verify(messages).key("journal.reminder");
         verify(messages).sendActionBar(allowed, Text.of(reminder));
         verifyNoMoreInteractions(messages);
-        verify(logger).info("Field Journal reminder tick.");
+        verify(logger).fine("Field Journal reminder tick.");
+        verifyNoMoreInteractions(logger);
     }
 }

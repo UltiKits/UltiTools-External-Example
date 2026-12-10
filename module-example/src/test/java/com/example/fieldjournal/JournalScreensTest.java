@@ -1,6 +1,10 @@
 package com.example.fieldjournal;
 
 import com.ultikits.ultitools.abstracts.UltiToolsPlugin;
+import com.ultikits.ultitools.exceptions.ConfigurationException;
+import com.ultikits.ultitools.exceptions.DataAccessException;
+import com.ultikits.ultitools.interfaces.impl.logger.PluginLogger;
+import com.ultikits.ultitools.manager.ConfigManager;
 import com.ultikits.ultitools.scheduling.Scheduler;
 import com.ultikits.ultitools.scheduling.TaskContext;
 import com.ultikits.ultitools.text.Arg;
@@ -22,8 +26,11 @@ import net.kyori.adventure.key.Key;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
@@ -32,12 +39,16 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -97,6 +108,44 @@ class JournalScreensTest {
     }
 
     @Test
+    void missingEntryRepliesBeforeOpeningAnyUi() {
+        screens.showStatus(player);
+        verify(store).find(id);
+        verify(messages).send(player, key("journal.empty"));
+        verifyNoInteractions(ui);
+    }
+
+    @Test
+    void lostRowDuringSaveRepliesWithTheMissingEntryMessage() {
+        submitNote();
+        verify(store).saveNote(id, "Blue moss");
+        verify(messages).send(player, key("journal.empty"));
+        verify(messages, never()).send(eq(player), eq(key("journal.note-saved")), any(Arg.class));
+    }
+
+    @Test
+    void dataAccessFailureRepliesWithoutClaimingTheNoteWasSaved() {
+        when(store.saveNote(id, "Blue moss")).thenThrow(new DataAccessException("Storage unavailable"));
+        submitNote();
+        verify(messages).send(player, key("journal.save-failed"));
+        verify(messages, never()).send(eq(player), eq(key("journal.note-saved")), any(Arg.class));
+    }
+
+    @Test
+    void unexpectedSaveFailureIsLoggedAndReportedToThePlayer() {
+        PluginLogger logger = mock(PluginLogger.class);
+        when(module.getLogger()).thenReturn(logger);
+        var failure = new IllegalStateException("Unexpected storage failure");
+        when(store.saveNote(id, "Blue moss")).thenThrow(failure);
+
+        submitNote();
+
+        verify(logger).error(eq(failure), anyString());
+        verify(messages).send(player, key("journal.save-failed"));
+        verify(messages, never()).send(eq(player), eq(key("journal.note-saved")), any(Arg.class));
+    }
+
+    @Test
     void centreOfChestShowsTheClickingPlayersSavedEntryAndCloses() {
         JournalEntry entry = new JournalEntry();
         entry.record("forest");
@@ -126,18 +175,39 @@ class JournalScreensTest {
     }
 
     @Test
-    void openingAnotherBookUsesTheCurrentConfigurationName() {
-        screens.openBook(player);
-        JournalConfig reloaded = mock(JournalConfig.class);
-        when(reloaded.journalName()).thenReturn("Ranger Log");
-        when(module.getConfig(JournalConfig.class)).thenReturn(reloaded);
-        screens.openBook(player);
+    void bookUsesTheReloadedNameAndKeepsItAfterARefusedFileEdit(@TempDir Path directory) throws Exception {
+        Path file = Files.createDirectory(directory.resolve("config")).resolve("journal.yml");
+        Files.writeString(file, "journal-name: Field Journal\nreminder-seconds: 60\n");
+        var owner = mock(UltiToolsPlugin.class, CALLS_REAL_METHODS);
+        owner.setResourceFolderPath(directory.toString());
+        doReturn("FieldJournal").when(owner).getPluginName();
+        doReturn(mock(PluginLogger.class)).when(owner).getLogger();
+        var configs = new ConfigManager();
+        configs.register(owner, new JournalConfig("config/journal.yml"));
+        doAnswer(call -> configs.getConfigEntity(owner, JournalConfig.class)).when(owner).getConfig(JournalConfig.class);
+        var journal = new JournalScreens(owner, store, messages, ui, scheduler);
+        journal.openBook(player);
+
+        Files.writeString(file, "journal-name: Ranger Log\nreminder-seconds: 60\n");
+        configs.reloadConfigs(owner);
+        journal.openBook(player);
+
+        Files.writeString(file, "journal-name: '   '\nreminder-seconds: 60\n");
+        assertThrows(ConfigurationException.class, () -> configs.reloadConfigs(owner));
+        journal.openBook(player);
 
         ArgumentCaptor<Grid> grids = ArgumentCaptor.forClass(Grid.class);
-        verify(ui, times(2)).show(eq(player), grids.capture());
+        verify(ui, times(3)).show(eq(player), grids.capture());
         assertEquals(List.of(Text.of(key("book.title"), Arg.string("journal", "Field Journal")),
+                        Text.of(key("book.title"), Arg.string("journal", "Ranger Log")),
                         Text.of(key("book.title"), Arg.string("journal", "Ranger Log"))),
                 grids.getAllValues().stream().map(Grid::title).toList());
+    }
+
+    private void submitNote() {
+        Form form = openNoteWithPendingResult();
+        result.complete(new UiResult.Completed<>(FormResponse.of(form, Map.of(form.inputs().getFirst(), "Blue moss"))));
+        entityTasks.remove().run();
     }
 
     private Form openNoteWithPendingResult() {

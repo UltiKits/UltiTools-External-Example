@@ -1,12 +1,12 @@
 command.description: "记录并回看你的探索笔记"
-command.help: "用法：/fieldjournal record <site>、/fieldjournal status、/fieldjournal note、/fieldjournal book"
+command.help: '用法：/fieldjournal record \<site>、/fieldjournal status、/fieldjournal note、/fieldjournal book'
 command.invalid-site: "请选择地点：forest（森林）、river（河流）或 mountain（山地）。"
 site.forest: "森林"
 site.river: "河流"
 site.mountain: "山地"
 journal.recorded: "<green>已记录<site>（累计 <count> 条）。</green>"
 journal.status: "累计 <count> 条；最近地点：<site>。"
-journal.empty: "请先用 /fieldjournal record <site> 记录地点。"
+journal.empty: '请先用 /fieldjournal record \<site> 记录地点。'
 journal.note: "探索笔记：<note>"
 journal.note-saved: "<green>已保存探索笔记：<note></green>"
 journal.blank-note: "请先输入探索笔记再保存。"

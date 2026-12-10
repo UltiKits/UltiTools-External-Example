@@ -4,7 +4,6 @@ import com.example.ultitoolsext.UltiToolsExtExample;
 import com.example.ultitoolsext.data.VisitorRecord;
 import com.example.ultitoolsext.services.GreetService;
 import com.ultikits.ultitools.abstracts.command.BaseCommandExecutor;
-import com.ultikits.ultitools.annotations.Autowired;
 import com.ultikits.ultitools.annotations.command.CmdExecutor;
 import com.ultikits.ultitools.annotations.command.CmdMapping;
 import com.ultikits.ultitools.annotations.command.CmdParam;
@@ -25,7 +24,7 @@ import java.util.List;
  * <p>
  * How it is wired: {@code UltiToolsAPI.connect(this)} in {@link UltiToolsExtExample#onEnable()}
  * scans this plugin's package into its own IoC container, which creates this class as a bean and
- * injects {@link GreetService} and {@link Messages} through its {@code @Autowired} constructor.
+ * injects {@link GreetService} and {@link Messages} through its sole constructor.
  * 框架把 {@code @CmdMapping} 编译为 Brigadier 命令树，并在 Paper 的命令生命周期事件中
  * 注册主名称 {@code /ultiext} 和别名 {@code /uext}。命令树检查发送者权限、解析参数，
  * 然后调用相应的方法。
@@ -42,7 +41,6 @@ public class GreetCommand extends BaseCommandExecutor {
     private final GreetService greetService;
     private final Messages messages;
 
-    @Autowired
     public GreetCommand(UltiToolsExtExample plugin, GreetService greetService, Messages messages) {
         this.plugin = plugin;
         this.greetService = greetService;

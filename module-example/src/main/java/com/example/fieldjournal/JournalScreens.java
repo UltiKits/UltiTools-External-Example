@@ -42,7 +42,12 @@ public class JournalScreens {
                 .build();
         ui.show(player, form).result().thenAcceptAsync(result -> {
             if (result.isCompleted()) {
-                saveNote(player, result.value().get(input).strip());
+                try {
+                    saveNote(player, result.value().get(input).strip());
+                } catch (RuntimeException failure) {
+                    module.getLogger().error(failure, "Unexpected failure while processing a field note.");
+                    messages.send(player, messages.key("journal.save-failed"));
+                }
             }
         }, scheduler.entity(player));
     }

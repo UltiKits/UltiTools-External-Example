@@ -7,18 +7,18 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.ultikits.ultitools.UltiTools;
 import com.ultikits.ultitools.api.ExternalPluginAdapter;
-import com.ultikits.ultitools.context.SimpleContainer;
+import com.ultikits.ultitools.context.SimpleContainer; // @ApiStatus.Internal: not external plugin API; do not copy into real plugins.
 import com.ultikits.ultitools.interfaces.DataOperator;
 import com.ultikits.ultitools.manager.CommandManager;
-import com.ultikits.ultitools.manager.DependenceManagers;
+import com.ultikits.ultitools.manager.DependenceManagers; // @ApiStatus.Internal: not external plugin API; do not copy into real plugins.
 import com.ultikits.ultitools.manager.ListenerManager;
 import com.ultikits.ultitools.scheduling.Scheduler;
 import com.ultikits.ultitools.scheduling.TaskContext;
-import com.ultikits.ultitools.scheduling.internal.FrameworkScheduling;
+import com.ultikits.ultitools.scheduling.internal.FrameworkScheduling; // @ApiStatus.Internal: not external plugin API; do not copy into real plugins.
 import com.ultikits.ultitools.text.MessageKey;
 import com.ultikits.ultitools.text.Messages;
-import com.ultikits.ultitools.text.internal.ConfiguredLocaleResolver;
-import com.ultikits.ultitools.text.internal.TextEngine;
+import com.ultikits.ultitools.text.internal.ConfiguredLocaleResolver; // @ApiStatus.Internal: not external plugin API; do not copy into real plugins.
+import com.ultikits.ultitools.text.internal.TextEngine; // @ApiStatus.Internal: not external plugin API; do not copy into real plugins.
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager;
@@ -50,6 +50,7 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.logging.Logger;
 
+import static com.example.ultitoolsext.commands.ExternalPluginTest.nextReply;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -72,10 +73,10 @@ class GreetCommandRegistrationTest {
             harness.commands.registerAllExternal(harness.adapter);
             var console = harness.console();
             assertThrows(CommandSyntaxException.class, () -> harness.execute(console, "ultiext hello"));
-            console.assertNoMoreSaid();
+            assertThat(console.nextComponentMessage()).isNull();
             harness.deliverCommands();
             harness.execute(console, "ultiext hello");
-            console.assertSaid("Hello Console! This message is from an external plugin using UltiTools-API.");
+            assertThat(nextReply(console)).isEqualTo("Hello Console! This message is from an external plugin using UltiTools-API.");
         }
     }
 
@@ -88,13 +89,13 @@ class GreetCommandRegistrationTest {
             assertThat(harness.aliases).containsExactly("uext");
             assertThat(harness.description).isEqualTo("External plugin example command");
             harness.execute(console, "ultiext info");
-            console.assertSaid("UltiTools External Example v1.0.0 - verifying @Service injection works!");
+            assertThat(nextReply(console)).isEqualTo("UltiTools External Example v1.0.0 - verifying @Service injection works!");
             harness.execute(console, "uext hello");
-            console.assertSaid("Hello Console! This message is from an external plugin using UltiTools-API.");
+            assertThat(nextReply(console)).isEqualTo("Hello Console! This message is from an external plugin using UltiTools-API.");
 
             harness.deliverCommands();
             harness.execute(console, "uext hello");
-            console.assertSaid("Hello Console! This message is from an external plugin using UltiTools-API.");
+            assertThat(nextReply(console)).isEqualTo("Hello Console! This message is from an external plugin using UltiTools-API.");
 
             var consoleSource = ExternalCommands.source(console);
             assertThat(harness.dispatcher.getRoot().getChild("ultiext").canUse(consoleSource)).isTrue();
@@ -103,7 +104,7 @@ class GreetCommandRegistrationTest {
                 assertThat(harness.dispatcher.getRoot().getChild(label).canUse(consoleSource)).isFalse();
                 assertThrows(CommandSyntaxException.class, () -> harness.execute(console, label + " hello"));
             }
-            console.assertNoMoreSaid();
+            assertThat(console.nextComponentMessage()).isNull();
             harness.deliverCommands();
             assertThat(harness.dispatcher.getRoot().getChildren()).isEmpty();
         }
@@ -117,12 +118,14 @@ final class ExternalCommands implements AutoCloseable {
 
     final ServerMock server = MockBukkit.mock();
     final MockedStatic<UltiTools> frameworkSingleton = mockStatic(UltiTools.class);
+    // SimpleContainer is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
     final SimpleContainer context = new SimpleContainer();
     final UltiToolsExtExample plugin = mock(UltiToolsExtExample.class);
     final UltiTools framework = mock(UltiTools.class);
     final Scheduler scheduler = mock(Scheduler.class);
     final ListenerManager listeners = new ListenerManager();
     final CommandManager commands = new CommandManager();
+    // TextEngine is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
     final TextEngine texts;
     final ExternalPluginAdapter adapter;
     final DataOperator<VisitorRecord> data;
@@ -131,26 +134,36 @@ final class ExternalCommands implements AutoCloseable {
     List<String> aliases;
     String description;
 
+    // Only this fixture controls the timing of individual Paper commands events and injects a fake store.
+    // ExternalPluginTest covers normal connect; UAT-CHECKLIST.md covers first startup and data-pack reload on Paper.
     @SuppressWarnings("unchecked")
     ExternalCommands(Path directory) throws Exception {
         Logger logger = Logger.getLogger("external-example-test");
+        // ConfiguredLocaleResolver is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
         var locales = new ConfiguredLocaleResolver(() -> "auto", () -> "en", logger);
+        // TextEngine is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
         texts = new TextEngine(locales, logger, codeSource(UltiTools.class), directory);
         try {
             frameworkSingleton.when(UltiTools::getInstance).thenReturn(framework);
             when(framework.isEnabled()).thenReturn(true);
             when(framework.getServer()).thenReturn(server);
             when(framework.getPluginLoader()).thenReturn(MockBukkit.createMockPlugin().getPluginLoader());
+            // DependenceManagers is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             var dependencies = mock(DependenceManagers.class);
+            // SimpleContainer is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             var root = mock(SimpleContainer.class);
+            // These DependenceManagers stubs use framework internals (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             when(framework.getDependenceManagers()).thenReturn(dependencies);
             when(dependencies.getContext()).thenReturn(root);
+            // TextEngine is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             var messages = texts.messagesFor(MessageKey.FRAMEWORK_NAMESPACE);
+            // SimpleContainer is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             when(root.getBean(Messages.class)).thenReturn(messages);
 
             var global = mock(TaskContext.class);
             when(scheduler.global()).thenReturn(global);
             when(global.isCurrentThread()).thenReturn(true);
+            // FrameworkScheduling is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             FrameworkScheduling.install(scheduler);
 
             var lifecycle = mock(PluginLifecycle.class);
@@ -171,6 +184,7 @@ final class ExternalCommands implements AutoCloseable {
             adapter = new ExternalPluginAdapter(plugin);
 
             // Surefire 默认先看到测试目录；扫描插件 JAR 在生产环境看到的主代码。
+            // SimpleContainer is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             context.setClassLoader(new ClassLoader(adapter.getPluginClassLoader()) {
                 @Override public URL getResource(String name) {
                     try {
@@ -181,13 +195,18 @@ final class ExternalCommands implements AutoCloseable {
                     }
                 }
             });
+            // These SimpleContainer registrations use framework internals (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             context.registerType(UltiToolsExtExample.class, plugin);
             context.registerType(JavaPlugin.class, plugin);
+            // TextEngine is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             var prepared = texts.prepareExternal(plugin.getName(), messageJar(directory).toUri().toURL(),
                     directory.resolve("messages"));
             assertThat(prepared).as("识别样例 JAR 中的消息目录").isNotNull();
+            // TextEngine is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             texts.publishExternal(prepared);
+            // SimpleContainer and TextEngine are framework internals (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             context.registerType(Messages.class, texts.messagesFor(MessageKey.namespaceFor(plugin.getName())));
+            // This SimpleContainer setup uses framework internals (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             context.scanComponents(adapter.getScanPackage());
             context.refresh();
             adapter.setContext(context);
@@ -207,6 +226,7 @@ final class ExternalCommands implements AutoCloseable {
             description = call.getArgument(1);
             aliases = List.copyOf(call.<Collection<String>>getArgument(2));
             dispatcher.getRoot().addChild(root);
+            // This copy is a fake registrar detail; Paper decides the actual alias node shape.
             for (String alias : aliases) {
                 var copy = new LiteralCommandNode<>(alias, root.getCommand(), root.getRequirement(),
                         root.getRedirect(), root.getRedirectModifier(), root.isFork());
@@ -264,9 +284,12 @@ final class ExternalCommands implements AutoCloseable {
             // 监听器由模拟的框架实例持有，不在 MockBukkit 的插件卸载列表中。
             HandlerList.unregisterAll(framework);
             commands.close();
+            // SimpleContainer is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             context.close();
         } finally {
+            // FrameworkScheduling is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             FrameworkScheduling.uninstall(scheduler);
+            // TextEngine is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             texts.close();
             frameworkSingleton.close();
             MockBukkit.unmock();
