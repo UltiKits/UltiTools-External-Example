@@ -6,6 +6,7 @@ import com.ultikits.ultitools.interfaces.DataOperator;
 import lombok.Getter;
 import org.bukkit.plugin.java.JavaPlugin;
 
+// Not final because ultitools-testkit loads the plugin through a proxy subclass.
 public class UltiToolsExtExample extends JavaPlugin {
 
     @Getter
