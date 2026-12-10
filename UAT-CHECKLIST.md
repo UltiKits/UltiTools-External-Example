@@ -1,6 +1,6 @@
 # UltiTools External Plugin Example — UAT Checklist
 
-Run against a disposable Paper 26.3 server with UltiTools-API 7.0 and the sample JAR both in `plugins/`. Before starting, match the installed sample's SHA-256 to the build hand-off. Keep the server's data and configuration directories intact across the restart row. A wrong build or unavailable client is a setup blocker, not a product failure.
+Run against a disposable Paper 26.3 server with UltiTools-API 7.6.0 and the sample JAR both in `plugins/`. Before starting, match the installed sample's SHA-256 to the build hand-off. Keep the server's data and configuration directories intact across the restart row. A wrong build or unavailable client is a setup blocker, not a product failure.
 
 ## Conventions
 

@@ -1,6 +1,5 @@
 package com.example.ultitoolsext.services;
 
-import com.ultikits.ultitools.annotations.Autowired;
 import com.ultikits.ultitools.annotations.Service;
 import com.ultikits.ultitools.text.Arg;
 import com.ultikits.ultitools.text.Messages;
@@ -13,7 +12,6 @@ public class GreetService {
 
     private final Messages messages;
 
-    @Autowired
     public GreetService(Messages messages) {
         this.messages = messages;
     }

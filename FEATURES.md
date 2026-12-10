@@ -18,7 +18,7 @@ This standalone `JavaPlugin` declares `depend: [UltiTools]` and uses `UltiToolsA
 | `@CmdMapping` | 6 | `GreetCommand#hello`, `#info`, `#visit`, `#visitors`, `#delVisitor`, `#reload` |
 | `@EventListener` | 1 | `JoinListener`, with the Bukkit `@EventHandler` method `onJoin` |
 | `@Service` | 1 | `GreetService` |
-| `@Autowired` | 3 | `GreetCommand`, `JoinListener` and `GreetService` constructors |
+| Constructor injection | 3 | `GreetCommand`, `JoinListener` and `GreetService` each have one constructor |
 | `@Table` | 1 | `VisitorRecord`, table `visitor_records` |
 | `@Scheduled` | 0 | No scheduled task |
 | `@ConfigEntity` | 0 | No sample configuration class |

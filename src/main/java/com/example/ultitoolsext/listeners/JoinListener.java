@@ -3,7 +3,6 @@ package com.example.ultitoolsext.listeners;
 import com.example.ultitoolsext.UltiToolsExtExample;
 import com.example.ultitoolsext.data.VisitorRecord;
 import com.example.ultitoolsext.services.GreetService;
-import com.ultikits.ultitools.annotations.Autowired;
 import com.ultikits.ultitools.annotations.EventListener;
 import com.ultikits.ultitools.entities.WhereCondition;
 import com.ultikits.ultitools.interfaces.DataOperator;
@@ -23,7 +22,6 @@ public class JoinListener implements Listener {
     private final GreetService greetService;
     private final Messages messages;
 
-    @Autowired
     public JoinListener(UltiToolsExtExample plugin, GreetService greetService, Messages messages) {
         this.plugin = plugin;
         this.greetService = greetService;

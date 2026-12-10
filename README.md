@@ -1,13 +1,13 @@
 # UltiTools External Plugin Example
 
-A minimal standalone `JavaPlugin` using the [UltiTools External Plugin API](https://github.com/UltiKits/UltiTools-Reborn). This example targets **UltiTools-API 7.0**; it is not an UltiTools module.
+A minimal standalone `JavaPlugin` using the [UltiTools External Plugin API](https://github.com/UltiKits/UltiTools-Reborn). This example targets **UltiTools-API 7.6.0**; it is not an UltiTools module.
 
 ## What This Demonstrates
 
 | Feature | File | What it proves |
 |---------|------|----------------|
 | `UltiToolsAPI.connect(this)` | `UltiToolsExtExample.java` | One-line framework integration |
-| `@Service` + `@Autowired` | `GreetService.java` | IoC container auto-scan & injection |
+| `@Service` + constructor injection | `GreetService.java` | IoC container auto-scan & injection |
 | `Messages` | `src/main/resources/messages/`, `GreetService.java` | Plugin-owned replies in English and Chinese |
 | `@CmdExecutor` | `GreetCommand.java` | Auto-registered commands with tab completion |
 | `@EventListener` | `JoinListener.java` | Auto-registered Bukkit event listeners |
@@ -21,12 +21,12 @@ A minimal standalone `JavaPlugin` using the [UltiTools External Plugin API](http
 <dependency>
     <groupId>com.ultikits</groupId>
     <artifactId>UltiTools-API</artifactId>
-    <version>7.0.0</version>
+    <version>7.6.0</version>
     <scope>provided</scope>
 </dependency>
 ```
 
-Maven resolves the released UltiTools-API `7.0.0` from Maven Central.
+Maven resolves the released UltiTools-API `7.6.0` from Maven Central.
 
 ### 2. Declare UltiTools dependency in plugin.yml
 
@@ -55,7 +55,7 @@ After `connect()`, UltiTools automatically scans your plugin's package for:
 - `@Service` — registered as beans in a child IoC container
 - `@CmdExecutor` — compiled into Brigadier command trees and registered through Paper’s commands lifecycle event
 - `@EventListener` — Bukkit listeners auto-registered
-- `@Autowired` — dependency injection for scanned beans; the external plugin instance itself can also be injected
+- Constructor injection — dependencies for a scanned bean's sole constructor are supplied automatically, including the external plugin instance when requested
 
 An external plugin connected during normal startup participates in the initial commands event. A new command shape connected after startup waits for the next `/minecraft:reload` (data-pack reload) or restart. `/ul reload` reloads framework/module configuration without reconnecting this plugin; it does not replace JARs. Restart to install or update the plugin rather than using Bukkit `/reload`.
 
@@ -84,11 +84,11 @@ To customize a reply, copy only the keys you want to change to `plugins/UltiTool
 src/main/java/com/example/ultitoolsext/
 ├── UltiToolsExtExample.java          # Main plugin class — connect/disconnect
 ├── commands/
-│   └── GreetCommand.java             # @CmdExecutor with @Autowired + DataOperator CRUD
+│   └── GreetCommand.java             # @CmdExecutor with constructor injection + DataOperator CRUD
 ├── data/
 │   └── VisitorRecord.java            # @Table data entity (BaseDataEntity)
 ├── listeners/
-│   └── JoinListener.java             # @EventListener with @Autowired
+│   └── JoinListener.java             # @EventListener with constructor injection
 └── services/
     └── GreetService.java             # @Service bean
 ```
@@ -115,7 +115,7 @@ Use JDK 25 and Maven:
 mvn clean verify
 ```
 
-Requires UltiTools-API `7.0.0` or later on the server.
+Use UltiTools-API `7.6.0` on the server to match the build dependency.
 
 With the server stopped, install `target/UltiTools-External-Example-1.0.0.jar` in `plugins/` alongside UltiTools (not in the UltiTools modules directory), then start the server.
 
@@ -131,4 +131,4 @@ MIT
 
 ## UltiTools Module Example
 
-See [FieldJournal](module-example/) for a separate Maven project that runs as an UltiTools 7.0 module, rather than a standalone Paper plugin.
+See [FieldJournal](module-example/) for a separate Maven project that runs as an UltiTools 7.6.0 module, rather than a standalone Paper plugin.
