@@ -2,13 +2,16 @@ name: Module Example CI
 on:
   push:
     branches: ['**']
+    paths: ['module-example/**', '.github/workflows/module-example-ci.yml']
   pull_request:
+    paths: ['module-example/**', '.github/workflows/module-example-ci.yml']
 permissions:
   contents: read
 jobs:
   verify:
     name: Test & package module (JDK ${{ matrix.java-version }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:

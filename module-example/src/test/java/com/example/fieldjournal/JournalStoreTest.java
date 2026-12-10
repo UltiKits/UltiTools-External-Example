@@ -10,6 +10,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -57,6 +58,16 @@ class JournalStoreTest {
     }
 
     @Test
+    void recordingAnEntryThatDisappearsDoesNotReportSuccessOrReinsertIt() {
+        JournalEntry row = storedEntry();
+        when(entries.updateCounted(row)).thenReturn(0);
+
+        assertThrows(IllegalStateException.class, () -> store.record(id, "river"));
+        verify(entries).updateCounted(row);
+        verify(entries, never()).insert(any());
+    }
+
+    @Test
     void noteUpdatesExistingRowOnlyAndDoesNotCountAsAnObservation() {
         assertFalse(store.saveNote(id, "Not recorded yet"));
         verify(entries, never()).updateCounted(any());
@@ -66,6 +77,16 @@ class JournalStoreTest {
         assertTrue(store.saveNote(id, "Tracks by the water"));
         assertEquals(1, row.entryCount());
         assertEquals("Tracks by the water", row.note());
+        verify(entries).updateCounted(row);
+        verify(entries, never()).insert(any());
+    }
+
+    @Test
+    void savingANoteReturnsFalseIfTheUpdateAffectsNoRows() {
+        JournalEntry row = storedEntry();
+        when(entries.updateCounted(row)).thenReturn(0);
+
+        assertFalse(store.saveNote(id, "Blue moss"));
         verify(entries).updateCounted(row);
         verify(entries, never()).insert(any());
     }

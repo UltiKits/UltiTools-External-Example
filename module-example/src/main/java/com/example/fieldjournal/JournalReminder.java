@@ -28,6 +28,6 @@ public class JournalReminder {
                 messages.sendActionBar(player, Text.of(messages.key("journal.reminder")));
             }
         }
-        logger.info("Field Journal reminder tick.");
+        logger.fine("Field Journal reminder tick.");
     }
 }

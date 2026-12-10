@@ -74,9 +74,9 @@ data.del(WhereCondition.builder().column("name").value("test").build());
 
 ## Messages and overrides
 
-Bundle `messages/en.yml` and `messages/zh.yml` directly under `messages/` at the root of your JAR (in this Maven project, use `src/main/resources/messages/`). The example declares `source-language: en` in `plugin.yml`. Once connected, scanned beans receive a `Messages` instance bound to this plugin. Use relative keys like `messages.key("greet.hello")` and pass values with `Arg.string` or `Arg.number`; let `Messages.send` select the language. With `language: auto` in UltiTools, each player sees their client language if available, and the console uses the server fallback language. Startup and shutdown logs remain in English.
+Bundle `messages/en.yml` and `messages/zh.yml` directly under `messages/` at the root of your JAR (in this Maven project, use `src/main/resources/messages/`). The example declares `source-language: en` in `plugin.yml`. Once connected, scanned beans receive a `Messages` instance bound to this plugin. Use relative keys like `messages.key("greet.hello")`. Pass values with `Arg.string` for literal text, `Arg.number` for numbers, or `Arg.text` for nested localizable text such as the console's display name. Let `Messages.send` select the language. With `language: auto` in UltiTools, each player sees their client language if available, and the console uses the server fallback language. Startup and shutdown logs remain in English.
 
-To customize a reply, copy only the keys you want to change to `plugins/UltiToolsExtExample/messages/en.yml` or `zh.yml`. After connection, the bundled files are copied to `plugins/UltiToolsExtExample/messages/reference/` for reference; editing those copies does not change replies. Run `/ultiext reload` to apply overrides without restarting. It calls `UltiToolsAPI.reloadMessages(plugin)`; `/ul reload` does not reread external plugin overrides. Malformed override files are ignored with a console warning, and the bundled messages remain available as fallback.
+To customize a reply, copy only the keys you want to change to `plugins/UltiToolsExtExample/messages/en.yml` or `zh.yml`. After connection, the bundled files are copied to `plugins/UltiToolsExtExample/messages/reference/` for reference; editing those copies does not change replies. Run `/ultiext reload` to apply overrides without restarting. It calls `UltiToolsAPI.reloadMessages(plugin)` to reload only this plugin's messages. UltiTools 7.6.0's `/ul reload` also rereads overrides for connected external plugins. Malformed override files are ignored with a console warning, and the bundled messages remain available as fallback.
 
 ## Project Structure
 
@@ -91,6 +91,12 @@ src/main/java/com/example/ultitoolsext/
 │   └── JoinListener.java             # @EventListener with constructor injection
 └── services/
     └── GreetService.java             # @Service bean
+
+src/main/resources/
+├── messages/
+│   ├── en.yml
+│   └── zh.yml
+└── plugin.yml
 ```
 
 ## Commands
@@ -106,6 +112,8 @@ src/main/java/com/example/ultitoolsext/
 | `/ultiext reload` | Reload this plugin’s message overrides |
 
 Use `/uext` as an alias. The console or a player with `ultiext.greet` can run these commands. Players receive the greeting and have their own visit recorded when they join, regardless of command permission.
+
+The join handler and visitor commands read and write storage synchronously on the server thread. A slow query (for example on a remote database) can stall the server, and this demo does not catch all storage failures. Do not copy that pattern into a busy plugin: run slow I/O off-thread and return to the server thread before using Bukkit APIs.
 
 ## Building
 

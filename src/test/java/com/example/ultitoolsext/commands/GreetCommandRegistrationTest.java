@@ -50,6 +50,7 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.logging.Logger;
 
+import static com.example.ultitoolsext.commands.ExternalPluginTest.nextReply;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -72,10 +73,10 @@ class GreetCommandRegistrationTest {
             harness.commands.registerAllExternal(harness.adapter);
             var console = harness.console();
             assertThrows(CommandSyntaxException.class, () -> harness.execute(console, "ultiext hello"));
-            console.assertNoMoreSaid();
+            assertThat(console.nextComponentMessage()).isNull();
             harness.deliverCommands();
             harness.execute(console, "ultiext hello");
-            console.assertSaid("Hello Console! This message is from an external plugin using UltiTools-API.");
+            assertThat(nextReply(console)).isEqualTo("Hello Console! This message is from an external plugin using UltiTools-API.");
         }
     }
 
@@ -88,13 +89,13 @@ class GreetCommandRegistrationTest {
             assertThat(harness.aliases).containsExactly("uext");
             assertThat(harness.description).isEqualTo("External plugin example command");
             harness.execute(console, "ultiext info");
-            console.assertSaid("UltiTools External Example v1.0.0 - verifying @Service injection works!");
+            assertThat(nextReply(console)).isEqualTo("UltiTools External Example v1.0.0 - verifying @Service injection works!");
             harness.execute(console, "uext hello");
-            console.assertSaid("Hello Console! This message is from an external plugin using UltiTools-API.");
+            assertThat(nextReply(console)).isEqualTo("Hello Console! This message is from an external plugin using UltiTools-API.");
 
             harness.deliverCommands();
             harness.execute(console, "uext hello");
-            console.assertSaid("Hello Console! This message is from an external plugin using UltiTools-API.");
+            assertThat(nextReply(console)).isEqualTo("Hello Console! This message is from an external plugin using UltiTools-API.");
 
             var consoleSource = ExternalCommands.source(console);
             assertThat(harness.dispatcher.getRoot().getChild("ultiext").canUse(consoleSource)).isTrue();
@@ -103,7 +104,7 @@ class GreetCommandRegistrationTest {
                 assertThat(harness.dispatcher.getRoot().getChild(label).canUse(consoleSource)).isFalse();
                 assertThrows(CommandSyntaxException.class, () -> harness.execute(console, label + " hello"));
             }
-            console.assertNoMoreSaid();
+            assertThat(console.nextComponentMessage()).isNull();
             harness.deliverCommands();
             assertThat(harness.dispatcher.getRoot().getChildren()).isEmpty();
         }
@@ -131,6 +132,9 @@ final class ExternalCommands implements AutoCloseable {
     List<String> aliases;
     String description;
 
+    // Only this fixture controls the timing of individual Paper commands events and injects a fake store.
+    // The internal scheduler, locale resolver, text engine, container and dependence manager are test-only wiring.
+    // ExternalPluginTest covers normal connect; UAT-CHECKLIST.md covers first startup and data-pack reload on Paper.
     @SuppressWarnings("unchecked")
     ExternalCommands(Path directory) throws Exception {
         Logger logger = Logger.getLogger("external-example-test");
@@ -207,6 +211,7 @@ final class ExternalCommands implements AutoCloseable {
             description = call.getArgument(1);
             aliases = List.copyOf(call.<Collection<String>>getArgument(2));
             dispatcher.getRoot().addChild(root);
+            // This copy is a fake registrar detail; Paper decides the actual alias node shape.
             for (String alias : aliases) {
                 var copy = new LiteralCommandNode<>(alias, root.getCommand(), root.getRequirement(),
                         root.getRedirect(), root.getRedirectModifier(), root.isFork());

@@ -68,6 +68,14 @@ class JournalCommandTest {
     }
 
     @Test
+    void helpUsesTheModuleCatalogueWithoutReadingTheStore() {
+        when(messages.key("command.help")).thenReturn(key("command.help"));
+        command.handleHelp(player);
+        verify(messages).send(player, key("command.help"));
+        verifyNoInteractions(store, screens);
+    }
+
+    @Test
     void entryPointsDelegateToTheMatchingScreenOrStatus() {
         command.status(player);
         command.book(player);

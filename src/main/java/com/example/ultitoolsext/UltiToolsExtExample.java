@@ -6,7 +6,7 @@ import com.ultikits.ultitools.interfaces.DataOperator;
 import lombok.Getter;
 import org.bukkit.plugin.java.JavaPlugin;
 
-public final class UltiToolsExtExample extends JavaPlugin {
+public class UltiToolsExtExample extends JavaPlugin {
 
     @Getter
     private DataOperator<VisitorRecord> visitorData;

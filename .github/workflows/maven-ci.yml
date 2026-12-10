@@ -2,13 +2,16 @@ name: Maven CI
 on:
   push:
     branches: ['**']
+    paths: ['pom.xml', 'src/**', '.github/workflows/maven-ci.yml']
   pull_request:
+    paths: ['pom.xml', 'src/**', '.github/workflows/maven-ci.yml']
 permissions:
   contents: read
 jobs:
   verify:
     name: Test & package (JDK ${{ matrix.java-version }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
