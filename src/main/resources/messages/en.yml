@@ -1,3 +1,4 @@
+# Maven must preserve this literal in catalogues: ${project.version}
 greet:
   console: "Console"
   hello: "Hello <name>! This message is from an external plugin using UltiTools-API."

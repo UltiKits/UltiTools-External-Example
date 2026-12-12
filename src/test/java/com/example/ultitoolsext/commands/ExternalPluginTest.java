@@ -59,7 +59,7 @@ class ExternalPluginTest {
         }
     }
 
-    private static UltiToolsExtExample plugin(ServerMock server) {
+    static UltiToolsExtExample plugin(ServerMock server) {
         return (UltiToolsExtExample) server.getPluginManager().getPlugin("UltiToolsExtExample");
     }
 

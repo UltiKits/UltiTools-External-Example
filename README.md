@@ -123,6 +123,8 @@ Use JDK 25 and Maven:
 mvn clean verify
 ```
 
+The tests use `ultitools-testkit` to connect the example plugin in MockBukkit. The `@UltiToolsTest` annotation is marked `@ApiStatus.Experimental`, so its API may change between releases.
+
 Use UltiTools-API `7.6.0` on the server to match the build dependency.
 
 With the server stopped, install `target/UltiTools-External-Example-1.0.0.jar` in `plugins/` alongside UltiTools (not in the UltiTools modules directory), then start the server.

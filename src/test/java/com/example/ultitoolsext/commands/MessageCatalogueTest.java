@@ -20,6 +20,19 @@ class MessageCatalogueTest {
     private static final Pattern PLACEHOLDER = Pattern.compile("(?<!\\\\)<([a-z][a-z0-9_]*)(?=[:>])");
 
     @Test
+    void mavenFiltersOnlyThePluginDescriptor() throws Exception {
+        Path classes = ExternalCommands.pluginClasses();
+        for (String language : Set.of("en", "zh")) {
+            String file = "messages/" + language + ".yml";
+            Path source = Path.of("src/main/resources", file);
+            assertThat(Files.mismatch(source, classes.resolve(file))).as(file).isEqualTo(-1L);
+        }
+
+        var descriptor = YamlConfiguration.loadConfiguration(classes.resolve("plugin.yml").toFile());
+        assertThat(descriptor.getString("version")).isNotBlank().doesNotContain("${project.version}");
+    }
+
+    @Test
     void cataloguesDefineTheSameKeysAndPlaceholders() throws Exception {
         var english = catalogue("en");
         var chinese = catalogue("zh");

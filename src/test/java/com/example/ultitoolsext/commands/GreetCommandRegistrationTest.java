@@ -2,6 +2,8 @@ package com.example.ultitoolsext.commands;
 
 import com.example.ultitoolsext.UltiToolsExtExample;
 import com.example.ultitoolsext.data.VisitorRecord;
+import com.example.ultitoolsext.listeners.JoinListener;
+import com.example.ultitoolsext.services.GreetService;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -11,7 +13,6 @@ import com.ultikits.ultitools.context.SimpleContainer; // @ApiStatus.Internal: n
 import com.ultikits.ultitools.interfaces.DataOperator;
 import com.ultikits.ultitools.manager.CommandManager;
 import com.ultikits.ultitools.manager.DependenceManagers; // @ApiStatus.Internal: not external plugin API; do not copy into real plugins.
-import com.ultikits.ultitools.manager.ListenerManager;
 import com.ultikits.ultitools.scheduling.Scheduler;
 import com.ultikits.ultitools.scheduling.TaskContext;
 import com.ultikits.ultitools.scheduling.internal.FrameworkScheduling; // @ApiStatus.Internal: not external plugin API; do not copy into real plugins.
@@ -26,7 +27,6 @@ import io.papermc.paper.plugin.lifecycle.event.handler.LifecycleEventHandler;
 import io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.command.CommandSender;
-import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginDescriptionFile;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -123,7 +123,7 @@ final class ExternalCommands implements AutoCloseable {
     final UltiToolsExtExample plugin = mock(UltiToolsExtExample.class);
     final UltiTools framework = mock(UltiTools.class);
     final Scheduler scheduler = mock(Scheduler.class);
-    final ListenerManager listeners = new ListenerManager();
+    final JoinListener joinListener;
     final CommandManager commands = new CommandManager();
     // TextEngine is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
     final TextEngine texts;
@@ -147,7 +147,6 @@ final class ExternalCommands implements AutoCloseable {
             frameworkSingleton.when(UltiTools::getInstance).thenReturn(framework);
             when(framework.isEnabled()).thenReturn(true);
             when(framework.getServer()).thenReturn(server);
-            when(framework.getPluginLoader()).thenReturn(MockBukkit.createMockPlugin().getPluginLoader());
             // DependenceManagers is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             var dependencies = mock(DependenceManagers.class);
             // SimpleContainer is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
@@ -205,7 +204,9 @@ final class ExternalCommands implements AutoCloseable {
             // TextEngine is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             texts.publishExternal(prepared);
             // SimpleContainer and TextEngine are framework internals (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
-            context.registerType(Messages.class, texts.messagesFor(MessageKey.namespaceFor(plugin.getName())));
+            var pluginMessages = texts.messagesFor(MessageKey.namespaceFor(plugin.getName()));
+            context.registerType(Messages.class, pluginMessages);
+            joinListener = new JoinListener(plugin, new GreetService(pluginMessages), pluginMessages);
             // This SimpleContainer setup uses framework internals (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             context.scanComponents(adapter.getScanPackage());
             context.refresh();
@@ -281,8 +282,6 @@ final class ExternalCommands implements AutoCloseable {
 
     @Override public void close() {
         try {
-            // 监听器由模拟的框架实例持有，不在 MockBukkit 的插件卸载列表中。
-            HandlerList.unregisterAll(framework);
             commands.close();
             // SimpleContainer is framework-internal (@ApiStatus.Internal), not external plugin API. Do not copy into real plugins.
             context.close();
