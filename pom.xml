@@ -15,6 +15,7 @@
     <properties>
         <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <ultitools.version>7.6.0</ultitools.version>
         <paper.version>26.3.build.258-stable</paper.version>
     </properties>
 
@@ -64,6 +65,15 @@
             <resource>
                 <directory>src/main/resources</directory>
                 <filtering>true</filtering>
+                <includes>
+                    <include>plugin.yml</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <excludes>
+                    <exclude>plugin.yml</exclude>
+                </excludes>
             </resource>
         </resources>
     </build>
@@ -85,7 +95,7 @@
         <dependency>
             <groupId>com.ultikits</groupId>
             <artifactId>UltiTools-API</artifactId>
-            <version>7.6.0</version>
+            <version>${ultitools.version}</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
@@ -98,7 +108,7 @@
         <dependency>
             <groupId>com.ultikits</groupId>
             <artifactId>ultitools-testkit</artifactId>
-            <version>7.6.0</version>
+            <version>${ultitools.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
