@@ -4,7 +4,7 @@ An UltiTools **module** for recording exploration sites and keeping a short note
 
 ## Build and install
 
-Run `mvn -B -ntp clean verify` in this directory with JDK 25. The `pom.xml` uses the released UltiTools-API `7.6.0` from Maven Central and Paper API as `provided` dependencies. The JAR contains the module's descriptor and catalogues, not the server or framework.
+Run `mvn -B clean verify` in this directory with JDK 25. The `pom.xml` uses the released UltiTools-API `7.6.0` from Maven Central and Paper API as `provided` dependencies. The JAR contains the module's descriptor and catalogues, not the server or framework.
 
 On a stopped server running UltiTools 7.6.0, put `target/FieldJournal-1.0.0.jar` in `plugins/UltiTools/plugins/`, not directly in `plugins/`, then start the server. The root `plugin.yml` declares the module API level as the integer `760`.
 
@@ -36,7 +36,7 @@ See [UAT-CHECKLIST.md](UAT-CHECKLIST.md) for steps to verify the module on Paper
 
 ## 中文速览
 
-用 JDK 25 运行 `mvn -B -ntp clean verify`，在服务器停止时将 `target/FieldJournal-1.0.0.jar` 放入 `plugins/UltiTools/plugins/`，再启动服务器。需要 UltiTools 7.6.0。
+用 JDK 25 运行 `mvn -B clean verify`，在服务器停止时将 `target/FieldJournal-1.0.0.jar` 放入 `plugins/UltiTools/plugins/`，再启动服务器。需要 UltiTools 7.6.0。
 
 持有 `fieldjournal.use` 权限的玩家可用 `/fieldjournal record <site>` 记录地点、`status` 查询、`note` 打开表单保存笔记、`book` 打开箱子界面查看记录。框架设为 `language: auto` 时，中文客户端会收到中文消息。修改 `config/journal.yml` 后运行 `/ul reload` 可更新界面名称和提醒间隔；引导期注册的附魔只在启动时贡献。
 
