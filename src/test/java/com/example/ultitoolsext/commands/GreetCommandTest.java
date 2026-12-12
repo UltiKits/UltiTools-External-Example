@@ -22,6 +22,7 @@ import java.util.logging.Logger;
 
 import static com.example.ultitoolsext.commands.ExternalPluginTest.nextReply;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -113,6 +114,15 @@ class GreetCommandTest {
     }
 
     @Test
+    void visitsOnlyAffectTheNamedVisitor() {
+        plugin.getVisitorData().insert(new VisitorRecord("Sam"));
+        for (int count = 1; count <= 2; count++) {
+            run("visit Alex");
+            assertVisitsAlongsideSam("Alex", count);
+        }
+    }
+
+    @Test
     void listsEmptyAndNonEmptyStore() {
         run("visitors");
         assertThat(nextReply(player)).isEqualTo("[DATA] No visitor records.");
@@ -162,20 +172,27 @@ class GreetCommandTest {
 
     @Test
     void autoRegisteredJoinListenerGreetsInsertsUpdatesAndUnregisters() {
+        plugin.getVisitorData().insert(new VisitorRecord("Sam"));
         for (int count = 1; count <= 2; count++) {
             join();
             assertThat(nextReply(player)).isEqualTo("Hello Steve" + HELLO_SUFFIX);
-            onlyVisitor("Steve", count);
+            assertVisitsAlongsideSam("Steve", count);
         }
 
         UltiToolsAPI.disconnect(plugin);
         try {
             join();
             assertThat(player.nextComponentMessage()).isNull();
-            onlyVisitor("Steve", 2);
+            assertVisitsAlongsideSam("Steve", 2);
         } finally {
             UltiToolsAPI.connect(plugin);
         }
+    }
+
+    private void assertVisitsAlongsideSam(String name, int count) {
+        assertThat(plugin.getVisitorData().getAll())
+                .extracting(VisitorRecord::getPlayerName, VisitorRecord::getVisitCount)
+                .containsExactlyInAnyOrder(tuple("Sam", 1), tuple(name, count));
     }
 
     private VisitorRecord onlyVisitor(String name, int count) {
